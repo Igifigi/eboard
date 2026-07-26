@@ -60,6 +60,7 @@ def send_final_mail(document):
         to=[settings.EMAIL_ADMIN],
     )
     email.content_subtype = 'html'
+    email.send()
 
 def slugify_filename(filename: str, document_name: str, signed=False) -> str:
     extension = os.path.splitext(filename)[1]
