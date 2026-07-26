@@ -25,20 +25,20 @@ def document_create(request):
             document = form.save(commit=False)
             document.uploaded_by = request.user
             document.save()
+            included_pks = [int(key.split('_')[1]) for key in request.POST if key.startswith('include_') and request.POST[key] == 'on']
+            signees_by_pk = {s.pk: s for s in Signee.objects.filter(pk__in=included_pks)}
             i = 1
-            for signee in signees:
-                include = request.POST.get(f'include_{signee.pk}') == 'on'
-                already_signed = request.POST.get(f'signed_{signee.pk}') == 'on'
-                position = request.POST.get(f'position_{signee.pk}') or i
-                if include:
-                    Signature.objects.create(
-                        document=document,
-                        signee=signee,
-                        position=int(position),
-                        signed=already_signed,
-                        signed_file=document.filename,
-                    )
-                    i += 1
+            for pk in included_pks:
+                already_signed = request.POST.get(f'signed_{pk}') == 'on'
+                position = int(request.POST.get(f'position_{pk}') or i)
+                Signature.objects.create(
+                    document=document,
+                    signee=signees_by_pk[pk],
+                    position=position,
+                    signed=already_signed,
+                    signed_file=document.filename,
+                )
+                i += 1
             send_next_invite(document)
             messages.success(request, _('Document has been saved and the first invite was sent.'))
             return redirect('document_list')
