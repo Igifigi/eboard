@@ -61,9 +61,18 @@ def document_create(request):
     else:
         form = DocumentForm()
 
+    # Rows of the signee table, pre-filled with what was submitted so nothing is lost when validation fails.
+    submitted = request.POST if request.method == 'POST' else {}
+    signee_rows = [{
+        'signee': signee,
+        'include': submitted.get(f'include_{signee.pk}') == 'on',
+        'signed': submitted.get(f'signed_{signee.pk}') == 'on',
+        'position': submitted.get(f'position_{signee.pk}', ''),
+    } for signee in signees]
+
     return render(request, 'document_form.html', {
         'form': form,
-        'signees': signees
+        'signee_rows': signee_rows,
     })
 
 
@@ -127,5 +136,6 @@ def sign_document(request, token):
 @login_required
 def download_document(request, pk):
     document = get_object_or_404(Document, pk=pk)
-    response = FileResponse(document.filename, as_attachment=True, filename=slugify_filename(document.filename.name, document.name, signed=True))
+    is_signed = document.status == 'signed'  # until everyone signs, this is still the original file
+    response = FileResponse(document.filename, as_attachment=True, filename=slugify_filename(document.filename.name, document.name, signed=is_signed))
     return response

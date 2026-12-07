@@ -1,14 +1,14 @@
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, gettext_lazy
 import uuid
 from .utils import slugify_filename
 
 STATUS_CHOICES = [
-    ('pending', _('Pending')),
-    ('signed', _('Signed')),
-    ('archived', _('Archived'))
+    ('pending', gettext_lazy('Pending')),
+    ('signed', gettext_lazy('Signed')),
+    ('archived', gettext_lazy('Archived'))
 ]
 
 def make_token():

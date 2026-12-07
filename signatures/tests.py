@@ -227,3 +227,63 @@ class SigningFlowTests(TestCase):
         first.refresh_from_db()
         with first.signed_file.open('rb') as f:
             self.assertEqual(f.read(), b'SIGNED-A')
+
+    # --- bug 5: translations follow the active language ---------------------
+
+    def test_status_and_labels_follow_active_language(self):
+        from django.utils import translation
+        from .forms import DocumentForm
+        from .models import STATUS_CHOICES
+        with translation.override('en'):
+            self.assertEqual(str(dict(STATUS_CHOICES)['pending']), 'Pending')
+            self.assertEqual(str(DocumentForm().fields['name'].label), 'Document name')
+        with translation.override('pl'):
+            self.assertEqual(str(dict(STATUS_CHOICES)['pending']), 'Oczekujący')
+            self.assertEqual(str(DocumentForm().fields['name'].label), 'Nazwa dokumentu')
+
+    # --- bugs 6 and 7: download file names ---------------------------------
+
+    def download_name(self, document):
+        response = self.client.get(reverse('download_document', args=[document.pk]))
+        return response['Content-Disposition']
+
+    def test_pending_document_is_not_downloaded_as_signed(self):
+        self.create_document({f'include_{self.a.pk}': 'on'})
+        document = Document.objects.get()
+        self.assertEqual(self.download_name(document), 'attachment; filename="contract.pdf"')
+
+        self.sign(document.signatures.get(), b'SIGNED')
+        document.refresh_from_db()
+        self.assertEqual(self.download_name(document), 'attachment; filename="contract_signed.pdf"')
+
+    def test_slugify_filename_handles_polish_and_empty_names(self):
+        from .utils import slugify_filename
+        self.assertEqual(slugify_filename('x.pdf', 'Umowa Łódź'), 'umowa-lodz.pdf')
+        self.assertEqual(slugify_filename('x.pdf', 'ŁŁŁ'), 'lll.pdf')
+        self.assertEqual(slugify_filename('x.pdf', '!!!'), 'doc.pdf')
+        self.assertEqual(slugify_filename('x.pdf', '!!!', signed=True), 'doc_signed.pdf')
+
+    # --- bug 8: the form keeps what was entered after a validation error ----
+
+    def test_invalid_form_keeps_entered_values_and_shows_field_errors(self):
+        response = self.client.post(reverse('document_create'), {
+            'name': 'X' * 300,
+            'comment': 'Remember the stamp',
+            f'include_{self.a.pk}': 'on',
+            f'signed_{self.b.pk}': 'on',
+            f'position_{self.a.pk}': '1',
+        })
+        html = response.content.decode()
+        self.assertIn('value="' + 'X' * 300 + '"', html)
+        self.assertIn('>Remember the stamp</textarea>', html)
+        self.assertIn(f'name="include_{self.a.pk}" checked', html)
+        self.assertIn(f'name="signed_{self.b.pk}" checked', html)
+        self.assertNotIn(f'name="include_{self.b.pk}" checked', html)
+        self.assertIn(f'name="position_{self.a.pk}" min="1" style="width:80px;" value="1"', html)
+        self.assertIn('<strong>Document name</strong>', html)
+        self.assertIn('<strong>File</strong>', html)
+
+    def test_empty_form_has_nothing_preselected(self):
+        html = self.client.get(reverse('document_create')).content.decode()
+        self.assertNotIn('" checked>', html)
+        self.assertIn('value=""', html)

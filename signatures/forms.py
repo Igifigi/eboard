@@ -1,7 +1,7 @@
 ﻿import os
 from typing import Any
 from django import forms
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, gettext_lazy
 from django.utils.text import slugify
 from .models import Document, Signee
 from .utils import slugify_filename
@@ -12,9 +12,9 @@ class DocumentForm(forms.ModelForm):
         model = Document
         fields = ['name', 'filename', 'comment']
         labels = {
-            'name': _('Document name'),
-            'filename': _('File'),
-            'comment': _('Comment'),
+            'name': gettext_lazy('Document name'),
+            'filename': gettext_lazy('File'),
+            'comment': gettext_lazy('Comment'),
         }
 
     def clean(self) -> dict[str, Any]:

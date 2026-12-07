@@ -74,7 +74,13 @@ def send_final_mail(document):
     email.attach_file(document.filename.path)  # the fully signed version
     email.send()
 
+# slugify() drops characters that don't decompose to ASCII; 'ł' is the only such Polish letter.
+_TRANSLITERATION = str.maketrans({'ł': 'l', 'Ł': 'L'})
+
+
 def slugify_filename(filename: str, document_name: str, signed=False) -> str:
     extension = os.path.splitext(filename)[1]
-    base = (slugify(document_name) or 'doc') if not signed else (f'{slugify(document_name)}_signed' or 'doc-signed')
+    base = slugify(document_name.translate(_TRANSLITERATION)) or 'doc'
+    if signed:
+        base = f'{base}_signed'
     return f'{base}{extension}'

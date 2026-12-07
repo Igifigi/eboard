@@ -338,6 +338,14 @@ msgstr ""
 "Nie udało się zapisać podpisu, ponieważ nie udało się wysłać powiadomienia "
 "e-mail. Spróbuj ponownie za chwilę."
 
+#: signatures/templates/document_form.html
+msgid ""
+"For security reasons the browser doesn't keep the selected file. Please "
+"choose it again."
+msgstr ""
+"Ze względów bezpieczeństwa przeglądarka nie zapamiętuje wybranego pliku. "
+"Wybierz go ponownie."
+
 #, python-brace-format
 #~ msgid "All parties have signed the document no. {number} ({name})."
 #~ msgstr "Wszyscy już podpisali dokument numer {number} ({name})."

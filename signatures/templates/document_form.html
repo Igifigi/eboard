@@ -13,23 +13,29 @@
                 {% for error in form.non_field_errors %}
                 <li>{{ error }}</li>
                 {% endfor %}
+                {% for field in form %}
+                    {% for error in field.errors %}
+                    <li><strong>{{ field.label }}</strong>: {{ error }}</li>
+                    {% endfor %}
+                {% endfor %}
             </ul>    
         </div>
         {% endif %}
 
         <div class="mb-3">
             <label for="id_name" class="form-label">{% trans "Document name" %}</label>
-            <input type="text" name="name" id="id_name" class="form-control" maxlength="250" required>
+            <input type="text" name="name" id="id_name" class="form-control" maxlength="250" value="{{ form.name.value|default_if_none:'' }}" required>
         </div>
 
         <div class="mb-3">
             <label for="id_filename" class="form-label">{% trans "File" %}</label>
             <input type="file" name="filename" id="id_filename" class="form-control" required>
+            {% if form.is_bound %}<small class="text-muted">{% trans "For security reasons the browser doesn't keep the selected file. Please choose it again." %}</small>{% endif %}
         </div>
 
         <div class="mb-3">
             <label for="id_comment" class="form-label">{% trans "Comment" %}</label>
-            <textarea name="comment" id="id_comment" class="form-control" maxlength="500" rows="4"></textarea>
+            <textarea name="comment" id="id_comment" class="form-control" maxlength="500" rows="4">{{ form.comment.value|default_if_none:'' }}</textarea>
         </div>
 
         <h3 class="mt-4 mb-3">{% trans "Signee list" %}</h3>
@@ -42,13 +48,15 @@
                     <th style="width:15%;" class="text-center align-middle">{% trans "Position" %}</th>
                 </thead>
                 <tbody>
-                    {% for signee in signees %}
+                    {% for row in signee_rows %}
+                    {% with signee=row.signee %}
                     <tr>
                         <td class="align-middle">{{ signee.name }}<br><small class="text-muted">{{ signee.email }}</small></td>
-                        <td class="text-center align-middle"><input type="checkbox" name="include_{{ signee.pk }}"></td>
-                        <td class="text-center align-middle"><input type="checkbox" name="signed_{{ signee.pk }}"></td>
-                        <td class="text-center align-middle"><input type="number" name="position_{{ signee.pk }}" min="1" style="width:80px;"></td>
+                        <td class="text-center align-middle"><input type="checkbox" name="include_{{ signee.pk }}"{% if row.include %} checked{% endif %}></td>
+                        <td class="text-center align-middle"><input type="checkbox" name="signed_{{ signee.pk }}"{% if row.signed %} checked{% endif %}></td>
+                        <td class="text-center align-middle"><input type="number" name="position_{{ signee.pk }}" min="1" style="width:80px;" value="{{ row.position }}"></td>
                     </tr>
+                    {% endwith %}
                     {% endfor %}
                 </tbody>
             </table>
