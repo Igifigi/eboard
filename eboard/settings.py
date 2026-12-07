@@ -72,6 +72,12 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'OPTIONS': {
+            # Take the write lock when a transaction starts, so concurrent requests wait for it
+            # (up to 'timeout' seconds) instead of failing with 'database is locked'.
+            'transaction_mode': 'IMMEDIATE',
+            'timeout': 20,
+        },
     }
 }
 
@@ -138,6 +144,12 @@ LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+# Fail instead of hanging forever when the SMTP server doesn't answer (seconds).
+EMAIL_TIMEOUT = 30
+
+# Bootstrap uses 'danger' rather than 'error' for red alerts.
+from django.contrib.messages import constants as message_constants
+MESSAGE_TAGS = {message_constants.ERROR: 'danger'}
 SITE_URL = 'http://127.0.0.1:8000'
 
 try:

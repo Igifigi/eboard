@@ -1,5 +1,8 @@
+import os
 import shutil
+import smtplib
 import tempfile
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core import mail
@@ -7,24 +10,21 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import Document, Signee
-
-MEDIA_ROOT = tempfile.mkdtemp()
-
+from .models import Document, Signature, Signee
 
 @override_settings(
-    MEDIA_ROOT=MEDIA_ROOT,
     EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
     EMAIL_ADMIN='admin@example.com',
     LANGUAGE_CODE='en',
 )
 class SigningFlowTests(TestCase):
-    @classmethod
-    def tearDownClass(cls):
-        super().tearDownClass()
-        shutil.rmtree(MEDIA_ROOT, ignore_errors=True)
-
     def setUp(self):
+        # A fresh upload directory per test, so tests can inspect which files were left behind.
+        self.media_root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.media_root, ignore_errors=True)
+        media_override = override_settings(MEDIA_ROOT=self.media_root)
+        media_override.enable()
+        self.addCleanup(media_override.disable)
         self.user = User.objects.create_user('uploader', password='pass')
         self.client.force_login(self.user)
         self.a = Signee.objects.create(name='A', email='a@example.com')
@@ -39,6 +39,10 @@ class SigningFlowTests(TestCase):
         }
         data.update(extra)
         return self.client.post(reverse('document_create'), data)
+
+    def stored_files(self, folder):
+        path = os.path.join(self.media_root, 'documents', folder)
+        return sorted(os.listdir(path)) if os.path.isdir(path) else []
 
     def form_errors(self, response):
         return [str(e) for e in response.context['form'].non_field_errors()]
@@ -128,3 +132,98 @@ class SigningFlowTests(TestCase):
         self.assertEqual(final.attachments[0][1], b'SIGNED-A-B')
         document.refresh_from_db()
         self.assertEqual(document.status, 'signed')
+
+    # --- bug 3: invite attaches the latest signed version ---------------------
+
+    def sign(self, signature, content):
+        return self.client.post(reverse('sign_document', args=[signature.token]),
+                                {'signed_file': SimpleUploadedFile('signed.pdf', content)})
+
+    def test_invite_after_already_signed_middle_signee_carries_latest_signature(self):
+        # A (1) signs, B (2) was marked as already signed, C (3) must get A's version.
+        self.create_document({
+            f'include_{self.a.pk}': 'on',
+            f'include_{self.b.pk}': 'on', f'signed_{self.b.pk}': 'on',
+            f'include_{self.c.pk}': 'on',
+        })
+        document = Document.objects.get()
+        self.assertEqual(mail.outbox[0].attachments[0][1], b'ORIGINAL')
+        mail.outbox.clear()
+
+        self.sign(document.signatures.get(position=1), b'SIGNED-BY-A')
+
+        self.assertEqual(mail.outbox[0].to, ['c@example.com'])
+        self.assertEqual(mail.outbox[0].attachments[0][1], b'SIGNED-BY-A')
+
+    def test_each_invite_carries_previous_signers_file(self):
+        self.create_document({
+            f'include_{self.a.pk}': 'on',
+            f'include_{self.b.pk}': 'on',
+            f'include_{self.c.pk}': 'on',
+        })
+        document = Document.objects.get()
+        mail.outbox.clear()
+        self.sign(document.signatures.get(position=1), b'V1')
+        self.sign(document.signatures.get(position=2), b'V2')
+        self.assertEqual([m.attachments[0][1] for m in mail.outbox], [b'V1', b'V2'])
+
+    # --- bug 4: e-mail failures don't leave half-saved state ---------------
+
+    def test_failed_first_invite_saves_nothing(self):
+        with mock.patch('django.core.mail.EmailMessage.send', side_effect=smtplib.SMTPException):
+            response = self.create_document({f'include_{self.a.pk}': 'on'})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('The invitation e-mail could not be sent, so the document was not saved. Please try again.',
+                      self.form_errors(response))
+        self.assertFalse(Document.objects.exists())
+        self.assertFalse(Signature.objects.exists())
+        self.assertEqual(self.stored_files('originals'), [])
+
+    def test_failed_invite_after_signing_lets_signee_retry(self):
+        self.create_document({f'include_{self.a.pk}': 'on', f'include_{self.b.pk}': 'on'})
+        first = Document.objects.get().signatures.get(position=1)
+        mail.outbox.clear()
+
+        with mock.patch('django.core.mail.EmailMessage.send', side_effect=smtplib.SMTPException):
+            response = self.sign(first, b'SIGNED-A')
+        self.assertEqual(response.status_code, 200)
+        first.refresh_from_db()
+        self.assertFalse(first.signed)
+        self.assertIsNone(first.signed_at)
+        self.assertEqual(self.stored_files('signatures'), [])
+
+        response = self.sign(first, b'SIGNED-A')
+        self.assertRedirects(response, reverse('home'))
+        first.refresh_from_db()
+        self.assertTrue(first.signed)
+        self.assertEqual(mail.outbox[0].to, ['b@example.com'])
+        self.assertEqual(mail.outbox[0].attachments[0][1], b'SIGNED-A')
+
+    def test_failed_final_mail_keeps_document_pending(self):
+        self.create_document({f'include_{self.a.pk}': 'on'})
+        document = Document.objects.get()
+        original = document.filename.name
+        with mock.patch('django.core.mail.EmailMessage.send', side_effect=smtplib.SMTPException):
+            self.sign(document.signatures.get(), b'SIGNED')
+        document.refresh_from_db()
+        self.assertEqual(document.status, 'pending')
+        self.assertEqual(document.filename.name, original)
+        self.assertFalse(document.signatures.get().signed)
+
+    # --- bug 9: concurrent submissions sign only once -----------------------
+
+    def test_concurrent_second_submission_is_ignored(self):
+        self.create_document({f'include_{self.a.pk}': 'on', f'include_{self.b.pk}': 'on'})
+        first = Document.objects.get().signatures.get(position=1)
+        stale = Signature.objects.get(pk=first.pk)  # loaded before the other request committed
+        self.sign(first, b'SIGNED-A')
+        mail.outbox.clear()
+
+        with mock.patch('signatures.views.get_object_or_404', return_value=stale):
+            response = self.sign(stale, b'SIGNED-A-AGAIN')
+
+        self.assertRedirects(response, reverse('home'))
+        self.assertEqual(mail.outbox, [])
+        first.refresh_from_db()
+        with first.signed_file.open('rb') as f:
+            self.assertEqual(f.read(), b'SIGNED-A')

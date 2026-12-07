@@ -16,9 +16,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && "
-"(n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && "
-"n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);\n"
+"Plural-Forms: nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && (n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);\n"
 
 #: signatures/forms.py:13 signatures/templates/document_form.html:21
 msgid "Document name"
@@ -39,8 +37,8 @@ msgstr "Komentarz"
 msgid ""
 "Signee {pk} cannot be marked as 'already signed' without being included."
 msgstr ""
-"Osoba nr {pk} nie może zostać oznaczona jako 'już podpisana' bez zaznaczenia "
-"jej jako podpisujacej."
+"Osoba nr {pk} nie może zostać oznaczona jako 'już podpisana' bez zaznaczenia"
+" jej jako podpisujacej."
 
 #: signatures/forms.py:42
 #, python-brace-format
@@ -323,6 +321,22 @@ msgstr "Nazwa użytkownika"
 #: templates/registration/login.html:21
 msgid "Password"
 msgstr "Hasło"
+
+#: signatures/views.py
+msgid ""
+"The invitation e-mail could not be sent, so the document was not saved. "
+"Please try again."
+msgstr ""
+"Nie udało się wysłać zaproszenia e-mailem, więc dokument nie został "
+"zapisany. Spróbuj ponownie."
+
+#: signatures/views.py
+msgid ""
+"Your signature could not be saved because the notification e-mail could not "
+"be sent. Please try again in a moment."
+msgstr ""
+"Nie udało się zapisać podpisu, ponieważ nie udało się wysłać powiadomienia "
+"e-mail. Spróbuj ponownie za chwilę."
 
 #, python-brace-format
 #~ msgid "All parties have signed the document no. {number} ({name})."

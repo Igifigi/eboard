@@ -9,6 +9,22 @@ from django.utils.translation import gettext as _
 import os
 
 
+def latest_version_path(document):
+    '''
+    Path of the most recent version of the document: the file uploaded by whoever signed last.
+    Signees marked as 'already signed' when the document was created have no upload
+    (signed_at is empty), so they are skipped and the original file is used until someone signs.
+    '''
+    last_signed = (document.signatures
+                   .filter(signed=True, signed_at__isnull=False)
+                   .exclude(signed_file='')
+                   .order_by('-signed_at')
+                   .first())
+    if last_signed:
+        return last_signed.signed_file.path
+    return document.filename.path
+
+
 def send_next_invite(document):
     signature = document.signatures.filter(signed=False).order_by('position').first() # gets the first to sign
     if not signature:
@@ -32,12 +48,7 @@ def send_next_invite(document):
     )
     email.content_subtype = 'html'
 
-    if signature.position == 1:
-        email.attach_file(signature.document.filename.path)
-    elif signature.position > 1 and len(document.signatures.filter(position=signature.position-1)) != 0:
-        email.attach_file(document.signatures.get(position=signature.position-1).signed_file.path)
-    else:
-        raise ValueError(_('Couldn\'t find attachment.'))
+    email.attach_file(latest_version_path(document))
 
     email.send()
 
