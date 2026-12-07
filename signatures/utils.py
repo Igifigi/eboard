@@ -52,7 +52,7 @@ def send_final_mail(document):
         'number': document.pk,
         'uploaded_by': document.uploaded_by,
     }
-    message = render_to_string('emails/invitation.html', context)
+    message = render_to_string('emails/all_signed.html', context)
     email = EmailMessage(
         subject=_('Document {name} was signed').format(name=document.name),
         body=message,
@@ -60,6 +60,7 @@ def send_final_mail(document):
         to=[settings.EMAIL_ADMIN],
     )
     email.content_subtype = 'html'
+    email.attach_file(document.filename.path)  # the fully signed version
     email.send()
 
 def slugify_filename(filename: str, document_name: str, signed=False) -> str:

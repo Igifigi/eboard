@@ -21,18 +21,26 @@ class DocumentForm(forms.ModelForm):
         cleaned_data = super().clean()
         data = self.data
         errors = []
-        positions = {}        
+        positions = {}
         included = []
         signed = []
-        specified_positions = 0
+        invalid_position = False
 
         for key in data:
             if key.startswith('include_'):
                 included.append(int(key.split('_')[1]))
             if key.startswith('signed_'):
                 signed.append(int(key.split('_')[1]))
-            if key.startswith('position_') and data[key]:
-                specified_positions += 1
+
+        # Only positions of included signees matter; rows that aren't included are ignored.
+        for pk in included:
+            value = data.get(f'position_{pk}')
+            if value:
+                try:
+                    positions[pk] = int(value)
+                except ValueError:
+                    invalid_position = True
+        specified_positions = len(positions) + int(invalid_position)
 
         for pk in signed:
             if pk not in included:
@@ -40,7 +48,7 @@ class DocumentForm(forms.ModelForm):
 
         expected_positions = list(range(1, len(included) + 1))
         got_positions = sorted(positions.values())
-        if specified_positions != 0 and got_positions != expected_positions:
+        if specified_positions != 0 and (invalid_position or got_positions != expected_positions):
             errors.append(_('Positions must be consecutive from 1 to {max_pos}.').format(max_pos=len(included)))
         if specified_positions != 0 and specified_positions != len(included):
             errors.append(_('Positions must be spcified for all or for none.'))
