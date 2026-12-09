@@ -1,0 +1,1 @@
+{% load i18n %}{% if doc.status == "signed" %}<span class="badge bg-success">{{ doc.get_status_display }}</span>{% elif doc.status == "archived" %}<span class="badge bg-secondary">{{ doc.get_status_display }}</span>{% else %}<span class="badge bg-warning text-dark">{{ doc.get_status_display }}</span>{% endif %}

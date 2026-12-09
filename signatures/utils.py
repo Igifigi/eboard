@@ -62,7 +62,11 @@ def send_final_mail(document):
     email.content_subtype = 'html'
     email.send()
 
-def slugify_filename(filename: str, document_name: str, signed=False) -> str:
+def slugify_filename(filename: str, document_name: str, signed=False, suffix: str = '') -> str:
     extension = os.path.splitext(filename)[1]
-    base = (slugify(document_name) or 'doc') if not signed else (f'{slugify(document_name)}_signed' or 'doc-signed')
+    base = slugify(document_name) or 'doc'
+    if signed:
+        base += '_signed'
+    if suffix:
+        base += f'_{slugify(suffix)}'
     return f'{base}{extension}'

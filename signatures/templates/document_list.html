@@ -1,6 +1,12 @@
 ﻿{% extends "base.html" %}
 {% load i18n %}
 
+{% block title %}{% trans "List of documents" %}{% endblock title %}
+
+{% block style %}
+.doc-progress { height: 6px; min-width: 120px; }
+{% endblock style %}
+
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="mb-0">{% trans "List of documents" %}</h1>
@@ -8,35 +14,99 @@
         {% trans "Add a document" %}
     </a>
 </div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <ul class="nav nav-pills">
+        <li class="nav-item">
+            <a class="nav-link{% if status == 'active' %} active{% endif %}" href="?status=active{% if query %}&q={{ query|urlencode }}{% endif %}">
+                {% trans "All" %} <span class="badge bg-light text-dark">{{ counts.active }}</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link{% if status == 'pending' %} active{% endif %}" href="?status=pending{% if query %}&q={{ query|urlencode }}{% endif %}">
+                {% trans "In progress" %} <span class="badge bg-light text-dark">{{ counts.pending }}</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link{% if status == 'signed' %} active{% endif %}" href="?status=signed{% if query %}&q={{ query|urlencode }}{% endif %}">
+                {% trans "Signed documents" %} <span class="badge bg-light text-dark">{{ counts.signed }}</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link{% if status == 'archived' %} active{% endif %}" href="?status=archived{% if query %}&q={{ query|urlencode }}{% endif %}">
+                {% trans "Archive (tab)" %} <span class="badge bg-light text-dark">{{ counts.archived }}</span>
+            </a>
+        </li>
+    </ul>
+    <form method="get" class="d-flex gap-2">
+        <input type="hidden" name="status" value="{{ status }}">
+        <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="{% trans "Search by name, comment or signee" %}" aria-label="{% trans "Search" %}" style="min-width: 280px;">
+        <button type="submit" class="btn btn-outline-secondary">{% trans "Search" %}</button>
+        {% if query %}<a href="?status={{ status }}" class="btn btn-link">{% trans "Clear" %}</a>{% endif %}
+    </form>
+</div>
+
 <div class="table-responsive">
-    <table class="table table-striped table-hover align-middle shadow-sm">
+    <table class="table table-hover align-middle shadow-sm">
         <thead class="table-light">
             <tr>
+                <th scope="col">{% trans "No." %}</th>
                 <th scope="col">{% trans "Name" %}</th>
                 <th scope="col">{% trans "Status" %}</th>
-                <th scope="col">{% trans "Uploaded at" %}</th>
+                <th scope="col">{% trans "Signatures" %}</th>
+                <th scope="col">{% trans "Waiting for" %}</th>
+                <th scope="col">{% trans "Uploaded" %}</th>
                 <th scope="col" class="text-end">{% trans "Actions" %}</th>
             </tr>
         </thead>
         <tbody>
             {% for doc in documents %}
+            {% with current=doc.current_signature %}
             <tr>
-                <td>{{ doc.name }}</td>
-                <td>{{ doc.get_status_display }}</td>
-                <td>{{ doc.uploaded_at|date:"Y-m-d H:i" }}</td>
-                <td class="text-end">
-                    <a href="{% url "download_document" doc.pk %}" class="btn btn-sm btn-outline-primary">
-                        {% trans "Download" %}
-                    </a>
-                    <a href="#" class="btn btn-sm btn-outline-primary">
+                <td class="text-muted">{{ doc.pk }}</td>
+                <td>
+                    <a href="{% url 'document_detail' doc.pk %}" class="fw-bold text-decoration-none">{{ doc.name }}</a>
+                    {% if doc.comment %}<br><small class="text-muted">{{ doc.comment|truncatechars:80 }}</small>{% endif %}
+                </td>
+                <td>{% include "includes/document_status.html" %}</td>
+                <td>
+                    <small>{{ doc.signed_count }} / {{ doc.signee_count }}</small>
+                    <div class="progress doc-progress">
+                        <div class="progress-bar{% if doc.signed_count == doc.signee_count %} bg-success{% endif %}" role="progressbar" style="width: {{ doc.progress_percent }}%;" aria-valuenow="{{ doc.progress_percent }}" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                </td>
+                <td>
+                    {% if current %}
+                        {{ current.signee.name }}
+                        {% if current.last_invite_sent_at %}
+                        <br><small class="{% if current.is_overdue %}text-danger fw-bold{% else %}text-muted{% endif %}">{% blocktrans with since=current.last_invite_sent_at|timesince %}invited {{ since }} ago{% endblocktrans %}</small>
+                        {% endif %}
+                    {% else %}
+                        <span class="text-muted">&mdash;</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {{ doc.uploaded_at|date:"Y-m-d H:i" }}
+                    <br><small class="text-muted">{{ doc.uploaded_by.get_full_name|default:doc.uploaded_by.username }}</small>
+                </td>
+                <td class="text-end text-nowrap">
+                    <a href="{% url 'document_detail' doc.pk %}" class="btn btn-sm btn-primary">
                         {% trans "View" %}
+                    </a>
+                    <a href="{% url 'download_document' doc.pk %}" class="btn btn-sm btn-outline-primary" title="{% if doc.signed_count != doc.signee_count %}{% trans "Latest version, not signed by everyone yet" %}{% else %}{% trans "Signed document" %}{% endif %}">
+                        {% trans "Download" %}
                     </a>
                 </td>
             </tr>
+            {% endwith %}
             {% empty %}
             <tr>
-                <td colspan="4" class="text-center text-muted">
-                    {% trans "There are no documents yet." %}
+                <td colspan="7" class="text-center text-muted py-4">
+                    {% if query %}
+                        {% trans "No documents match your search." %}
+                    {% else %}
+                        {% trans "There are no documents yet." %}
+                    {% endif %}
                 </td>
             </tr>
             {% endfor %}

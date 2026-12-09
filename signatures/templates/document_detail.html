@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ doc.name }}{% endblock title %}
+
+{% block content %}
+<div class="container">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'document_list' %}">{% trans "List of documents" %}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{% blocktrans with number=doc.pk %}Document no. {{ number }}{% endblocktrans %}</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h1 class="mb-1">{{ doc.name }}</h1>
+            <div class="d-flex align-items-center gap-2">
+                {% include "includes/document_status.html" %}
+                <span class="text-muted">{% blocktrans with signed=doc.signed_count total=doc.signee_count %}{{ signed }} of {{ total }} signatures{% endblocktrans %}</span>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'download_document' doc.pk %}" class="btn btn-primary">
+                {% if doc.signed_count != doc.signee_count %}{% trans "Download latest version" %}{% else %}{% trans "Download signed document" %}{% endif %}
+            </a>
+            {% if doc.status == "archived" %}{% trans "Restore this document from the archive?" as confirm_msg %}{% elif doc.status == "pending" %}{% trans "Archive this document? The remaining signees will no longer be able to sign it." as confirm_msg %}{% else %}{% trans "Archive this document?" as confirm_msg %}{% endif %}
+            <form method="post" action="{% url 'toggle_archive' doc.pk %}" data-confirm="{{ confirm_msg }}" onsubmit="return confirm(this.dataset.confirm);">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-secondary">
+                    {% if doc.status == "archived" %}{% trans "Restore from archive" %}{% else %}{% trans "Archive" %}{% endif %}
+                </button>
+            </form>
+        </div>
+    </div>
+
+    {# What is happening with the document right now #}
+    {% if current %}
+    <div class="alert {% if current.is_overdue %}alert-danger{% else %}alert-warning{% endif %}">
+        <h5 class="alert-heading">
+            {% blocktrans with name=current.signee.name %}Waiting for the signature of {{ name }}{% endblocktrans %}
+        </h5>
+        <p class="mb-2">
+            {% if current.last_invite_sent_at %}
+                {% blocktrans with email=current.signee.email date=current.last_invite_sent_at|date:"Y-m-d H:i" since=current.last_invite_sent_at|timesince %}The invite was sent to {{ email }} on {{ date }} ({{ since }} ago).{% endblocktrans %}
+                {% if current.is_overdue %}<strong>{% trans "It's been a while, consider sending a reminder." %}</strong>{% endif %}
+            {% else %}
+                {% blocktrans with email=current.signee.email %}The invite to {{ email }} has not been sent yet.{% endblocktrans %}
+            {% endif %}
+        </p>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <form method="post" action="{% url 'send_reminder' doc.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-dark">{% trans "Send the invite again" %}</button>
+            </form>
+            <div class="input-group input-group-sm" style="max-width: 520px;">
+                <input type="text" class="form-control" id="sign-link" value="{{ sign_link }}" readonly aria-label="{% trans "Signing link" %}">
+                <button class="btn btn-outline-dark" type="button" id="copy-sign-link" data-copied="{% trans "Copied!" %}">{% trans "Copy signing link" %}</button>
+            </div>
+        </div>
+        <small class="d-block mt-2">{% trans "The link is personal: send it only to this signee, e.g. if the e-mail did not arrive." %}</small>
+    </div>
+    {% elif doc.status == "signed" %}
+    <div class="alert alert-success">
+        {% with last=doc.last_signed_at %}
+        {% if last %}
+            {% blocktrans with date=last|date:"Y-m-d H:i" %}The document was signed by everyone. Last signature: {{ date }}.{% endblocktrans %}
+        {% else %}
+            {% trans "The document was signed by everyone." %}
+        {% endif %}
+        {% endwith %}
+    </div>
+    {% elif doc.status == "archived" %}
+    <div class="alert alert-secondary">
+        {% if doc.signed_count == doc.signee_count %}
+            {% trans "The document is archived." %}
+        {% else %}
+            {% trans "The document is archived before everyone signed it. Signing is blocked until it is restored." %}
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <h3 class="mb-3">{% trans "Signees" %}</h3>
+            <div class="table-responsive">
+                <table class="table align-middle shadow-sm">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col">{% trans "Position" %}</th>
+                            <th scope="col">{% trans "Name, surname" %}</th>
+                            <th scope="col">{% trans "Status" %}</th>
+                            <th scope="col">{% trans "Date" %}</th>
+                            <th scope="col" class="text-end">{% trans "File" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sig in signatures %}
+                        <tr{% if current and sig.pk == current.pk %} class="table-warning"{% endif %}>
+                            <td>{{ sig.position }}</td>
+                            <td>{{ sig.signee.name }}<br><small class="text-muted">{{ sig.signee.email }}</small></td>
+                            <td>
+                                {% if sig.signed %}
+                                    <span class="badge bg-success">{% trans "Signed (signee)" %}</span>
+                                {% elif current and sig.pk == current.pk %}
+                                    <span class="badge bg-warning text-dark">{% trans "Awaiting signature" %}</span>
+                                {% elif doc.status == "archived" %}
+                                    <span class="badge bg-secondary">{% trans "Not signed" %}</span>
+                                {% else %}
+                                    <span class="badge bg-light text-dark border">{% trans "In queue" %}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if sig.signed_before_upload %}
+                                    <small class="text-muted">{% trans "Signed before the document was added" %}</small>
+                                {% elif sig.signed %}
+                                    {{ sig.signed_at|date:"Y-m-d H:i" }}
+                                {% elif sig.last_invite_sent_at %}
+                                    <small class="text-muted">{% trans "Invite sent" %} {{ sig.last_invite_sent_at|date:"Y-m-d H:i" }}</small>
+                                {% else %}
+                                    <small class="text-muted">&mdash;</small>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if sig.signed and sig.signed_file and not sig.signed_before_upload %}
+                                <a href="{% url 'download_signature' doc.pk sig.pk %}" class="btn btn-sm btn-outline-primary">{% trans "Download" %}</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <small class="text-muted">{% trans "Signees sign one after another. Each of them receives the file signed by the previous person." %}</small>
+        </div>
+
+        <div class="col-lg-4">
+            <h3 class="mb-3">{% trans "Details" %}</h3>
+            <dl class="p-3 bg-light rounded shadow-sm mb-0">
+                <dt>{% trans "Document number" %}</dt>
+                <dd>{{ doc.pk }}</dd>
+                <dt>{% trans "Uploaded by" %}</dt>
+                <dd>{{ doc.uploaded_by.get_full_name|default:doc.uploaded_by.username }}</dd>
+                <dt>{% trans "Uploaded at" %}</dt>
+                <dd>{{ doc.uploaded_at|date:"Y-m-d H:i" }}</dd>
+                <dt>{% trans "Comment" %}</dt>
+                <dd class="mb-0">{{ doc.comment|default:_("none")|linebreaksbr }}</dd>
+            </dl>
+        </div>
+    </div>
+</div>
+{% endblock content %}
+
+{% block script %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const button = document.getElementById("copy-sign-link");
+    if (!button) return;
+    const input = document.getElementById("sign-link");
+    button.addEventListener("click", function () {
+        const done = function () {
+            const label = button.textContent;
+            button.textContent = button.dataset.copied;
+            setTimeout(function () { button.textContent = label; }, 2000);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(input.value).then(done);
+        } else {
+            input.select();
+            document.execCommand("copy");
+            done();
+        }
+    });
+});
+</script>
+{% endblock script %}

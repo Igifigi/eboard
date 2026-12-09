@@ -1,15 +1,19 @@
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, gettext_lazy
+from datetime import timedelta
 import uuid
 from .utils import slugify_filename
 
 STATUS_CHOICES = [
-    ('pending', _('Pending')),
-    ('signed', _('Signed')),
-    ('archived', _('Archived'))
+    ('pending', gettext_lazy('Pending')),
+    ('signed', gettext_lazy('Signed')),
+    ('archived', gettext_lazy('Archived'))
 ]
+
+# After this many days without a signature the current signee is highlighted as overdue.
+REMINDER_AFTER_DAYS = 7
 
 def make_token():
     return uuid.uuid4().hex
@@ -28,6 +32,37 @@ class Document(models.Model):
 
     def all_signed(self):
         return not self.signatures.filter(signed=False).exists() # type: ignore
+
+    # The helpers below iterate over self.signatures.all(), so they reuse
+    # prefetch_related('signatures') when the caller has set it up.
+
+    @property
+    def signee_count(self):
+        return len(self.signatures.all()) # type: ignore
+
+    @property
+    def signed_count(self):
+        return sum(1 for sig in self.signatures.all() if sig.signed) # type: ignore
+
+    @property
+    def progress_percent(self):
+        total = self.signee_count
+        return round(100 * self.signed_count / total) if total else 0
+
+    def current_signature(self):
+        '''The signature whose signee is expected to sign now (None unless the document is pending).'''
+        if self.status != 'pending':
+            return None
+        return next((sig for sig in self.signatures.all() if not sig.signed), None) # type: ignore
+
+    def latest_file(self):
+        '''The most recent version of the file: the last uploaded signature, or the original.'''
+        signed = [sig for sig in self.signatures.all() if sig.signed and sig.signed_file] # type: ignore
+        return signed[-1].signed_file if signed else self.filename
+
+    def last_signed_at(self):
+        dates = [sig.signed_at for sig in self.signatures.all() if sig.signed_at] # type: ignore
+        return max(dates) if dates else None
 
 
 class Signee(models.Model):
@@ -54,6 +89,17 @@ class Signature(models.Model):
 
     def __str__(self):
         return _('{document}: {signee} (pos {position})').format(document=self.document, signee=self.signee, position=self.position)
+
+    @property
+    def signed_before_upload(self):
+        '''Marked as \'already signed\' when the document was added.'''
+        return self.signed and self.signed_at is None
+
+    @property
+    def is_overdue(self):
+        if self.signed or not self.last_invite_sent_at:
+            return False
+        return timezone.now() - self.last_invite_sent_at > timedelta(days=REMINDER_AFTER_DAYS)
 
     def mark_signed(self, file=None):
         self.signed = True

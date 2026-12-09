@@ -1,18 +1,96 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
-from django.db.models import Count
+from django.db.models import Count, Q
+from django.urls import reverse
+from django.conf import settings
 from django.utils.translation import gettext as _
-from django.http import FileResponse
+from django.http import FileResponse, Http404
+from django.views.decorators.http import require_POST
 from .models import Document, Signee, Signature
 from .forms import DocumentForm, SignatureUploadForm, SigneeForm
 from .utils import send_next_invite, send_final_mail, slugify_filename
 
 
+STATUS_FILTERS = {
+    'active': Q(status__in=['pending', 'signed']),
+    'pending': Q(status='pending'),
+    'signed': Q(status='signed'),
+    'archived': Q(status='archived'),
+}
+
+
 @login_required
 def document_list(request):
-    documents = Document.objects.all().order_by('-uploaded_at')
-    return render(request, 'document_list.html', {'documents': documents})
+    status = request.GET.get('status', 'active')
+    if status not in STATUS_FILTERS:
+        status = 'active'
+    query = request.GET.get('q', '').strip()
+
+    documents = Document.objects.filter(STATUS_FILTERS[status])
+    if query:
+        documents = documents.filter(
+            Q(name__icontains=query)
+            | Q(comment__icontains=query)
+            | Q(signatures__signee__name__icontains=query)
+            | Q(signatures__signee__email__icontains=query)
+        ).distinct()
+    documents = documents.select_related('uploaded_by').prefetch_related('signatures__signee').order_by('-uploaded_at')
+
+    counts = Document.objects.aggregate(**{key: Count('pk', filter=condition) for key, condition in STATUS_FILTERS.items()})
+
+    return render(request, 'document_list.html', {
+        'documents': documents,
+        'status': status,
+        'query': query,
+        'counts': counts,
+    })
+
+
+@login_required
+def document_detail(request, pk):
+    document = get_object_or_404(
+        Document.objects.select_related('uploaded_by').prefetch_related('signatures__signee'),
+        pk=pk,
+    )
+    current = document.current_signature()
+    return render(request, 'document_detail.html', {
+        'doc': document,
+        'signatures': document.signatures.all(), # type: ignore
+        'current': current,
+        'sign_link': settings.SITE_URL + reverse('sign_document', args=[current.token]) if current else None,
+    })
+
+
+@login_required
+@require_POST
+def send_reminder(request, pk):
+    document = get_object_or_404(Document, pk=pk)
+    current = document.current_signature()
+    if current is None:
+        messages.warning(request, _('Nobody is waiting to sign this document.'))
+    else:
+        try:
+            send_next_invite(document)
+        except Exception as error:
+            messages.error(request, _('Could not send the e-mail: {error}').format(error=error))
+        else:
+            messages.success(request, _('The invite was sent again to {name}.').format(name=current.signee.name))
+    return redirect('document_detail', pk=pk)
+
+
+@login_required
+@require_POST
+def toggle_archive(request, pk):
+    document = get_object_or_404(Document, pk=pk)
+    if document.status == 'archived':
+        document.status = 'signed' if document.all_signed() else 'pending'
+        messages.success(request, _('The document was restored from the archive.'))
+    else:
+        document.status = 'archived'
+        messages.success(request, _('The document was archived.'))
+    document.save(update_fields=['status'])
+    return redirect('document_detail', pk=pk)
 
 
 @login_required
@@ -69,6 +147,9 @@ def sign_document(request, token):
     if signature.signed:
         messages.info(request, _('You\'ve already signed this document.'))
         return redirect('home')
+    if signature.document.status == 'archived':
+        messages.info(request, _('This document has been withdrawn and no longer needs to be signed.'))
+        return redirect('home')
 
     if request.method == 'POST':
         form = SignatureUploadForm(request.POST, request.FILES)
@@ -89,6 +170,21 @@ def sign_document(request, token):
 
 @login_required
 def download_document(request, pk):
-    document = get_object_or_404(Document, pk=pk)
-    response = FileResponse(document.filename, as_attachment=True, filename=slugify_filename(document.filename.name, document.name, signed=True))
-    return response
+    '''Downloads the most recent version of the document.'''
+    document = get_object_or_404(Document.objects.prefetch_related('signatures'), pk=pk)
+    file = document.latest_file()
+    if document.all_signed():
+        filename = slugify_filename(file.name, document.name, signed=True)
+    else:
+        filename = slugify_filename(file.name, document.name, suffix=f'{document.signed_count}-of-{document.signee_count}')
+    return FileResponse(file.open('rb'), as_attachment=True, filename=filename)
+
+
+@login_required
+def download_signature(request, pk, signature_pk):
+    '''Downloads the version of the document uploaded by one signee.'''
+    signature = get_object_or_404(Signature.objects.select_related('document'), pk=signature_pk, document_id=pk)
+    if not signature.signed or not signature.signed_file:
+        raise Http404
+    filename = slugify_filename(signature.signed_file.name, signature.document.name, suffix=f'{signature.position}-{signature.signee.name}')
+    return FileResponse(signature.signed_file.open('rb'), as_attachment=True, filename=filename)

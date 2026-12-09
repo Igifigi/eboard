@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-08-23 15:50+0000\n"
+"POT-Creation-Date: 2026-12-09 20:09+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,42 +16,42 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && "
-"(n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && "
-"n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);\n"
+"Plural-Forms: nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && (n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);\n"
 
-#: signatures/forms.py:13 signatures/templates/document_form.html:21
+#: signatures/forms.py:15 signatures/templates/document_form.html:21
 msgid "Document name"
 msgstr "Nazwa dokumentu"
 
-#: signatures/forms.py:14 signatures/templates/document_form.html:26
+#: signatures/forms.py:16 signatures/templates/document_detail.html:94
+#: signatures/templates/document_form.html:26
 msgid "File"
 msgstr "Plik"
 
-#: signatures/forms.py:15 signatures/templates/document_form.html:31
+#: signatures/forms.py:17 signatures/templates/document_detail.html:146
+#: signatures/templates/document_form.html:31
 #: signatures/templates/emails/all_signed.html:163
-#: signatures/templates/emails/invitation.html:163 temp/all.html:163
+#: signatures/templates/emails/invitation.html:163
 msgid "Comment"
 msgstr "Komentarz"
 
-#: signatures/forms.py:37
+#: signatures/forms.py:39
 #, python-brace-format
 msgid ""
 "Signee {pk} cannot be marked as 'already signed' without being included."
 msgstr ""
-"Osoba nr {pk} nie może zostać oznaczona jako 'już podpisana' bez zaznaczenia "
-"jej jako podpisujacej."
+"Osoba nr {pk} nie może zostać oznaczona jako 'już podpisana' bez zaznaczenia"
+" jej jako podpisujacej."
 
-#: signatures/forms.py:42
+#: signatures/forms.py:44
 #, python-brace-format
 msgid "Positions must be consecutive from 1 to {max_pos}."
 msgstr "Pozycje muszą być następujące po sobie od 1 do {max_pos}."
 
-#: signatures/forms.py:44
+#: signatures/forms.py:46
 msgid "Positions must be spcified for all or for none."
 msgstr "Kolejność musi być określona dla wszystkich bądź dla nikogo."
 
-#: signatures/forms.py:46
+#: signatures/forms.py:48
 msgid "You need to add at least one signee that didn't sign the document yet."
 msgstr ""
 "Należy zaznaczyć co najmniej jedną osobę, która jeszcze nie podpisała "
@@ -59,7 +59,7 @@ msgstr ""
 
 #: signatures/models.py:10
 msgid "Pending"
-msgstr "Oczekujący"
+msgstr "W trakcie"
 
 #: signatures/models.py:11
 msgid "Signed"
@@ -69,123 +69,357 @@ msgstr "Podpisany"
 msgid "Archived"
 msgstr "Zarchiwizowany"
 
-#: signatures/models.py:27
+#: signatures/models.py:31
 #, python-brace-format
 msgid "Document no. {number} - {name}"
 msgstr "Dokument nr {number} - {name}"
 
-#: signatures/models.py:54
+#: signatures/models.py:91
 #, python-brace-format
 msgid "{document}: {signee} (pos {position})"
 msgstr "{document}: {signee} (poz. {position})"
 
-#: signatures/templates/add_signee.html:7
+#: signatures/templates/add_signee.html:6
 msgid "Add signee"
 msgstr "Dodaj osobę"
 
-#: signatures/templates/add_signee.html:22
+#: signatures/templates/add_signee.html:21
 msgid "Signee name, surname"
 msgstr "Imię i nazwisko osoby"
 
-#: signatures/templates/add_signee.html:26
+#: signatures/templates/add_signee.html:25
 msgid "E-mail"
 msgstr "E-mail"
 
-#: signatures/templates/add_signee.html:30
+#: signatures/templates/add_signee.html:29
 msgid "Add"
 msgstr "Dodaj"
 
-#: signatures/templates/add_signee.html:33
+#: signatures/templates/add_signee.html:32
 msgid "You can also add signess by uploading a csv file in the command line."
 msgstr "Możesz również dodać osoby poprzez wgranie pliku csv w terminalu."
 
-#: signatures/templates/document_form.html:6 templates/base.html:55
+#: signatures/templates/document_detail.html:10
+#: signatures/templates/document_list.html:4
+#: signatures/templates/document_list.html:12
+msgid "List of documents"
+msgstr "Lista dokumentów"
+
+#: signatures/templates/document_detail.html:11
+#, python-format
+msgid "Document no. %(number)s"
+msgstr "Dokument nr %(number)s"
+
+#: signatures/templates/document_detail.html:20
+#, python-format
+msgid "%(signed)s of %(total)s signatures"
+msgstr "Podpisy: %(signed)s z %(total)s"
+
+#: signatures/templates/document_detail.html:25
+msgid "Download latest version"
+msgstr "Pobierz aktualną wersję"
+
+#: signatures/templates/document_detail.html:25
+msgid "Download signed document"
+msgstr "Pobierz podpisany dokument"
+
+#: signatures/templates/document_detail.html:27
+msgid "Restore this document from the archive?"
+msgstr "Przywrócić dokument z archiwum?"
+
+#: signatures/templates/document_detail.html:27
+msgid ""
+"Archive this document? The remaining signees will no longer be able to sign "
+"it."
+msgstr ""
+"Zarchiwizować dokument? Pozostałe osoby nie będą już mogły go podpisać."
+
+#: signatures/templates/document_detail.html:27
+msgid "Archive this document?"
+msgstr "Zarchiwizować dokument?"
+
+#: signatures/templates/document_detail.html:31
+msgid "Restore from archive"
+msgstr "Przywróć z archiwum"
+
+#: signatures/templates/document_detail.html:31
+msgid "Archive"
+msgstr "Archiwizuj"
+
+#: signatures/templates/document_detail.html:41
+#, python-format
+msgid "Waiting for the signature of %(name)s"
+msgstr "Czeka na podpis: %(name)s"
+
+#: signatures/templates/document_detail.html:45
+#, python-format
+msgid "The invite was sent to %(email)s on %(date)s (%(since)s ago)."
+msgstr "Zaproszenie wysłano na %(email)s %(date)s (%(since)s temu)."
+
+#: signatures/templates/document_detail.html:46
+msgid "It's been a while, consider sending a reminder."
+msgstr "To już dłuższy czas, warto wysłać przypomnienie."
+
+#: signatures/templates/document_detail.html:48
+#, python-format
+msgid "The invite to %(email)s has not been sent yet."
+msgstr "Zaproszenie na %(email)s nie zostało jeszcze wysłane."
+
+#: signatures/templates/document_detail.html:54
+msgid "Send the invite again"
+msgstr "Wyślij zaproszenie ponownie"
+
+#: signatures/templates/document_detail.html:57
+msgid "Signing link"
+msgstr "Link do podpisu"
+
+#: signatures/templates/document_detail.html:58
+msgid "Copied!"
+msgstr "Skopiowano!"
+
+#: signatures/templates/document_detail.html:58
+msgid "Copy signing link"
+msgstr "Kopiuj link do podpisu"
+
+#: signatures/templates/document_detail.html:61
+msgid ""
+"The link is personal: send it only to this signee, e.g. if the e-mail did "
+"not arrive."
+msgstr ""
+"Link jest imienny: przekaż go tylko tej osobie, np. gdy mail do niej nie "
+"dotarł."
+
+#: signatures/templates/document_detail.html:67
+#, python-format
+msgid "The document was signed by everyone. Last signature: %(date)s."
+msgstr ""
+"Dokument został podpisany przez wszystkie osoby. Ostatni podpis: %(date)s."
+
+#: signatures/templates/document_detail.html:69
+msgid "The document was signed by everyone."
+msgstr "Dokument został podpisany przez wszystkie osoby."
+
+#: signatures/templates/document_detail.html:76
+msgid "The document is archived."
+msgstr "Dokument jest zarchiwizowany."
+
+#: signatures/templates/document_detail.html:78
+msgid ""
+"The document is archived before everyone signed it. Signing is blocked until"
+" it is restored."
+msgstr ""
+"Dokument zarchiwizowano, zanim wszyscy go podpisali. Podpisywanie jest "
+"zablokowane do czasu przywrócenia z archiwum."
+
+#: signatures/templates/document_detail.html:85
+msgid "Signees"
+msgstr "Osoby podpisujące"
+
+#: signatures/templates/document_detail.html:90
+#: signatures/templates/document_form.html:42
+msgid "Position"
+msgstr "Kolejność"
+
+#: signatures/templates/document_detail.html:91
+#: signatures/templates/document_form.html:39
+msgid "Name, surname"
+msgstr "Imię i nazwisko"
+
+#: signatures/templates/document_detail.html:92
+#: signatures/templates/document_list.html:55
+msgid "Status"
+msgstr "Status"
+
+#: signatures/templates/document_detail.html:93
+msgid "Date"
+msgstr "Data"
+
+#: signatures/templates/document_detail.html:104
+msgid "Signed (signee)"
+msgstr "Podpisano"
+
+#: signatures/templates/document_detail.html:106
+msgid "Awaiting signature"
+msgstr "Czeka na podpis"
+
+#: signatures/templates/document_detail.html:108
+msgid "Not signed"
+msgstr "Nie podpisano"
+
+#: signatures/templates/document_detail.html:110
+msgid "In queue"
+msgstr "W kolejce"
+
+#: signatures/templates/document_detail.html:115
+msgid "Signed before the document was added"
+msgstr "Podpisano przed dodaniem dokumentu"
+
+#: signatures/templates/document_detail.html:119
+msgid "Invite sent"
+msgstr "Zaproszenie wysłane"
+
+#: signatures/templates/document_detail.html:126
+#: signatures/templates/document_list.html:97
+msgid "Download"
+msgstr "Pobierz"
+
+#: signatures/templates/document_detail.html:134
+msgid ""
+"Signees sign one after another. Each of them receives the file signed by the"
+" previous person."
+msgstr ""
+"Osoby podpisują po kolei. Każda dostaje plik podpisany przez poprzednią "
+"osobę."
+
+#: signatures/templates/document_detail.html:138
+msgid "Details"
+msgstr "Szczegóły"
+
+#: signatures/templates/document_detail.html:140
+#: signatures/templates/emails/all_signed.html:169
+#: signatures/templates/emails/invitation.html:171
+msgid "Document number"
+msgstr "Dokument nr"
+
+#: signatures/templates/document_detail.html:142
+msgid "Uploaded by"
+msgstr "Dodany przez"
+
+#: signatures/templates/document_detail.html:144
+msgid "Uploaded at"
+msgstr "Data dodania"
+
+#: signatures/templates/document_detail.html:147 signatures/utils.py:20
+#: signatures/utils.py:51
+msgid "none"
+msgstr "brak"
+
+#: signatures/templates/document_form.html:6 templates/base.html:53
 msgid "Add document"
 msgstr "Dodaj dokument"
 
-#: signatures/templates/document_form.html:36
+#: signatures/templates/document_form.html:35
 msgid "Signee list"
 msgstr "Lista osób"
 
 #: signatures/templates/document_form.html:40
-msgid "Name, surname"
-msgstr "Imię i nazwisko"
-
-#: signatures/templates/document_form.html:41
 msgid "Has to sign?"
 msgstr "Musi podpisać?"
 
-#: signatures/templates/document_form.html:42
+#: signatures/templates/document_form.html:41
 msgid "Already signed?"
 msgstr "Już podpisane?"
 
-#: signatures/templates/document_form.html:43
-msgid "Position"
-msgstr "Kolejność"
-
-#: signatures/templates/document_form.html:57
+#: signatures/templates/document_form.html:56
 msgid "Can't find a signee?"
 msgstr "Nie możesz znaleźć na liście?"
 
-#: signatures/templates/document_form.html:57
+#: signatures/templates/document_form.html:56
 msgid "Add new signee."
 msgstr "Dodaj nową osobę."
 
-#: signatures/templates/document_form.html:59
+#: signatures/templates/document_form.html:58
 #: signatures/templates/sign_document.html:26
 msgid "Save"
 msgstr "Zapisz"
 
-#: signatures/templates/document_list.html:6
-msgid "List of documents"
-msgstr "Lista dokumentów"
-
-#: signatures/templates/document_list.html:8
+#: signatures/templates/document_list.html:14
 msgid "Add a document"
 msgstr "Dodaj dokument"
 
-#: signatures/templates/document_list.html:16
+#: signatures/templates/document_list.html:22
+msgid "All"
+msgstr "Wszystkie"
+
+#: signatures/templates/document_list.html:27
+msgid "In progress"
+msgstr "W trakcie"
+
+#: signatures/templates/document_list.html:32
+#| msgid "Signed document"
+msgid "Signed documents"
+msgstr "Podpisane"
+
+#: signatures/templates/document_list.html:37
+#| msgid "Archive"
+msgid "Archive (tab)"
+msgstr "Archiwum"
+
+#: signatures/templates/document_list.html:43
+msgid "Search by name, comment or signee"
+msgstr "Szukaj po nazwie, komentarzu lub osobie"
+
+#: signatures/templates/document_list.html:43
+#: signatures/templates/document_list.html:44
+msgid "Search"
+msgstr "Szukaj"
+
+#: signatures/templates/document_list.html:45
+msgid "Clear"
+msgstr "Wyczyść"
+
+#: signatures/templates/document_list.html:53
+msgid "No."
+msgstr "Nr"
+
+#: signatures/templates/document_list.html:54
 #: signatures/templates/emails/all_signed.html:163
-#: signatures/templates/emails/invitation.html:163 temp/all.html:163
+#: signatures/templates/emails/invitation.html:163
 msgid "Name"
 msgstr "Nazwa"
 
-#: signatures/templates/document_list.html:17
-msgid "Status"
-msgstr "Status"
+#: signatures/templates/document_list.html:56
+msgid "Signatures"
+msgstr "Podpisy"
 
-#: signatures/templates/document_list.html:18
-msgid "Uploaded at"
-msgstr "Przesłany"
+#: signatures/templates/document_list.html:57
+msgid "Waiting for"
+msgstr "Czeka na"
 
-#: signatures/templates/document_list.html:19
+#: signatures/templates/document_list.html:58
+msgid "Uploaded"
+msgstr "Dodany"
+
+#: signatures/templates/document_list.html:59
 msgid "Actions"
 msgstr "Akcje"
 
-#: signatures/templates/document_list.html:30
+#: signatures/templates/document_list.html:82
+#, python-format
+msgid "invited %(since)s ago"
+msgstr "zaproszenie %(since)s temu"
+
+#: signatures/templates/document_list.html:94
 msgid "View"
 msgstr "Szczegóły"
 
-#: signatures/templates/document_list.html:37
+#: signatures/templates/document_list.html:96
+msgid "Latest version, not signed by everyone yet"
+msgstr "Aktualna wersja, jeszcze nie podpisana przez wszystkich"
+
+#: signatures/templates/document_list.html:96
+msgid "Signed document"
+msgstr "Podpisany dokument"
+
+#: signatures/templates/document_list.html:106
+msgid "No documents match your search."
+msgstr "Brak dokumentów pasujących do wyszukiwania."
+
+#: signatures/templates/document_list.html:108
 msgid "There are no documents yet."
 msgstr "Brak dokumentów."
 
 #: signatures/templates/emails/all_signed.html:159
-#: signatures/templates/emails/invitation.html:159 temp/all.html:159
+#: signatures/templates/emails/invitation.html:159
 msgid "Hi!"
 msgstr "Cześć!"
 
-#: signatures/templates/emails/all_signed.html:159 temp/all.html:159
+#: signatures/templates/emails/all_signed.html:159
 msgid "The document has been signed by all parties."
 msgstr "Dokument został podpisany przez wszystkie osoby."
 
 #: signatures/templates/emails/all_signed.html:169
-#: signatures/templates/emails/invitation.html:171 temp/all.html:169
-msgid "Document number"
-msgstr "Dokument nr"
-
-#: signatures/templates/emails/all_signed.html:169
-#: signatures/templates/emails/invitation.html:171 temp/all.html:169
+#: signatures/templates/emails/invitation.html:171
 msgid "uploaded by"
 msgstr "przesłany przez"
 
@@ -205,6 +439,10 @@ msgstr ""
 msgid "Upload document"
 msgstr "Prześlij dokument"
 
+#: signatures/templates/emails/invitation.html:171
+msgid "If the button doesn't work, use the link below"
+msgstr "Jeśli przycisk nie działa, użyj linku poniżej"
+
 #: signatures/templates/sign_document.html:6
 msgid "Upload signed document"
 msgstr "Załącz podpisany dokument"
@@ -217,74 +455,96 @@ msgstr "Załącz dokument:"
 msgid "Make sure to upload the signed version of the file."
 msgstr "Upewnij się, że przesyłasz podpisany plik."
 
-#: signatures/utils.py:17 signatures/utils.py:47
-msgid "none"
-msgstr "brak"
-
-#: signatures/utils.py:25
+#: signatures/utils.py:28
 #, python-brace-format
 msgid "Request to sign the document {name}"
 msgstr "Prośba o podpis dokumentu {name}"
 
-#: signatures/utils.py:37
+#: signatures/utils.py:40
 msgid "Couldn't find attachment."
 msgstr "Nie znalezniono załączników."
 
-#: signatures/utils.py:53
+#: signatures/utils.py:57
 #, python-brace-format
 msgid "Document {name} was signed"
 msgstr "Dokument {name} został podpisany"
 
-#: signatures/views.py:47
+#: signatures/views.py:71
+msgid "Nobody is waiting to sign this document."
+msgstr "Nikt nie czeka na podpisanie tego dokumentu."
+
+#: signatures/views.py:76
+#, python-brace-format
+msgid "Could not send the e-mail: {error}"
+msgstr "Nie udało się wysłać maila: {error}"
+
+#: signatures/views.py:78
+#, python-brace-format
+msgid "The invite was sent again to {name}."
+msgstr "Zaproszenie zostało ponownie wysłane do: {name}."
+
+#: signatures/views.py:88
+msgid "The document was restored from the archive."
+msgstr "Dokument został przywrócony z archiwum."
+
+#: signatures/views.py:91
+msgid "The document was archived."
+msgstr "Dokument został zarchiwizowany."
+
+#: signatures/views.py:121
 msgid "Document has been saved and the first invite was sent."
 msgstr "Dokument został zapisany i pierwsze zaproszenie zostało wysłane"
 
-#: signatures/views.py:64
+#: signatures/views.py:138
 msgid "New signee added."
 msgstr "Nowa osoba została dodana."
 
-#: signatures/views.py:74
+#: signatures/views.py:148
 msgid "You've already signed this document."
 msgstr "Już podpisałeś/aś ten dokument."
 
-#: signatures/views.py:87
+#: signatures/views.py:151
+msgid "This document has been withdrawn and no longer needs to be signed."
+msgstr "Ten dokument został wycofany i nie trzeba go już podpisywać."
+
+#: signatures/views.py:165
 msgid "Thank you for the signature."
 msgstr "Dziękujemy za podpis."
 
-#: templates/base.html:43
+#: templates/base.html:42
 msgid "E-board"
 msgstr "E-zarząd"
 
-#: templates/base.html:44
+#: templates/base.html:43
 msgid "Toggle menu"
 msgstr "Załącz menu"
 
-#: templates/base.html:52
+#: templates/base.html:50
 msgid "Electronic signatures"
 msgstr "Podpisy elektroniczne"
 
-#: templates/base.html:56
+#: templates/base.html:54
 msgid "List documents"
 msgstr "Lista dokumentów"
 
-#: templates/base.html:61
+#: templates/base.html:59
 msgid "Invoices and returns"
 msgstr "Faktury i zwroty"
 
-#: templates/base.html:64
+#: templates/base.html:62
 msgid "Submit a refund request"
 msgstr "Złóż wniosek o zwrot"
 
-#: templates/base.html:69
+#: templates/base.html:67
 msgid "Return to the company main webpage"
 msgstr "Wróć na główną stronę firmy"
 
-#: templates/base.html:75
+#: templates/base.html:73
 msgid "Log out"
 msgstr "Wyloguj się"
 
-#: templates/base.html:78 templates/registration/login.html:9
-#: templates/registration/login.html:26
+#: templates/base.html:76 templates/registration/login.html:8
+#: templates/registration/login.html:23
 msgid "Log in"
 msgstr "Zaloguj się"
 
@@ -304,29 +564,22 @@ msgstr "Możesz powrócić"
 msgid "home page"
 msgstr "stronę główną"
 
-#: templates/home.html:9
+#: templates/home.html:6
 msgid "Homepage"
 msgstr "Strona główna"
 
-#: templates/home.html:48
+#: templates/home.html:44
 msgid "Company logo"
 msgstr "Logo firmy"
 
-#: templates/registration/login.html:12
+#: templates/registration/login.html:11
 msgid "Your username and password didn't match. Please try again."
 msgstr "Nazwa użytkownika i hasło do siebie nie pasują. Spróbuj ponownie."
 
-#: templates/registration/login.html:16
+#: templates/registration/login.html:15
 msgid "Username"
 msgstr "Nazwa użytkownika"
 
-#: templates/registration/login.html:21
+#: templates/registration/login.html:19
 msgid "Password"
 msgstr "Hasło"
-
-#, python-brace-format
-#~ msgid "All parties have signed the document no. {number} ({name})."
-#~ msgstr "Wszyscy już podpisali dokument numer {number} ({name})."
-
-#~ msgid "Send signed file"
-#~ msgstr "Wyślij podpisany plik"
