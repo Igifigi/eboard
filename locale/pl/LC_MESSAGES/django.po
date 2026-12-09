@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 20:09+0000\n"
+"POT-Creation-Date: 2026-12-09 20:13+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -74,7 +74,7 @@ msgstr "Zarchiwizowany"
 msgid "Document no. {number} - {name}"
 msgstr "Dokument nr {number} - {name}"
 
-#: signatures/models.py:91
+#: signatures/models.py:95
 #, python-brace-format
 msgid "{document}: {signee} (pos {position})"
 msgstr "{document}: {signee} (poz. {position})"
@@ -336,12 +336,10 @@ msgid "In progress"
 msgstr "W trakcie"
 
 #: signatures/templates/document_list.html:32
-#| msgid "Signed document"
 msgid "Signed documents"
 msgstr "Podpisane"
 
 #: signatures/templates/document_list.html:37
-#| msgid "Archive"
 msgid "Archive (tab)"
 msgstr "Archiwum"
 
@@ -469,47 +467,51 @@ msgstr "Nie znalezniono załączników."
 msgid "Document {name} was signed"
 msgstr "Dokument {name} został podpisany"
 
-#: signatures/views.py:71
+#: signatures/views.py:76
 msgid "Nobody is waiting to sign this document."
 msgstr "Nikt nie czeka na podpisanie tego dokumentu."
 
-#: signatures/views.py:76
+#: signatures/views.py:81
 #, python-brace-format
 msgid "Could not send the e-mail: {error}"
 msgstr "Nie udało się wysłać maila: {error}"
 
-#: signatures/views.py:78
+#: signatures/views.py:83
 #, python-brace-format
 msgid "The invite was sent again to {name}."
 msgstr "Zaproszenie zostało ponownie wysłane do: {name}."
 
-#: signatures/views.py:88
+#: signatures/views.py:93
 msgid "The document was restored from the archive."
 msgstr "Dokument został przywrócony z archiwum."
 
-#: signatures/views.py:91
+#: signatures/views.py:96
 msgid "The document was archived."
 msgstr "Dokument został zarchiwizowany."
 
-#: signatures/views.py:121
+#: signatures/views.py:126
 msgid "Document has been saved and the first invite was sent."
 msgstr "Dokument został zapisany i pierwsze zaproszenie zostało wysłane"
 
-#: signatures/views.py:138
+#: signatures/views.py:143
 msgid "New signee added."
 msgstr "Nowa osoba została dodana."
 
-#: signatures/views.py:148
+#: signatures/views.py:153
 msgid "You've already signed this document."
 msgstr "Już podpisałeś/aś ten dokument."
 
-#: signatures/views.py:151
+#: signatures/views.py:156
 msgid "This document has been withdrawn and no longer needs to be signed."
 msgstr "Ten dokument został wycofany i nie trzeba go już podpisywać."
 
-#: signatures/views.py:165
+#: signatures/views.py:170
 msgid "Thank you for the signature."
 msgstr "Dziękujemy za podpis."
+
+#: signatures/views.py:202
+msgid "The file is missing on the server. Contact the administrator."
+msgstr "Brak pliku na serwerze. Skontaktuj się z administratorem."
 
 #: templates/base.html:42
 msgid "E-board"

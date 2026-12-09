@@ -57,8 +57,12 @@ class Document(models.Model):
 
     def latest_file(self):
         '''The most recent version of the file: the last uploaded signature, or the original.'''
-        signed = [sig for sig in self.signatures.all() if sig.signed and sig.signed_file] # type: ignore
-        return signed[-1].signed_file if signed else self.filename
+        # Signees marked as 'already signed' have no signed_at and only hold the original file,
+        # so they are skipped even when they come later in the order.
+        uploaded = [sig for sig in self.signatures.all() if sig.signed_at and sig.signed_file] # type: ignore
+        if not uploaded:
+            return self.filename
+        return max(uploaded, key=lambda sig: sig.signed_at).signed_file
 
     def last_signed_at(self):
         dates = [sig.signed_at for sig in self.signatures.all() if sig.signed_at] # type: ignore

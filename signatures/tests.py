@@ -70,7 +70,7 @@ class DocumentViewsTests(TestCase):
         self.assertContains(response, 'Pending one')
         response = self.client.get(reverse('document_list'), {'q': 'nothing like this'})
         self.assertNotContains(response, 'Pending one')
-        self.assertEqual(response.context['counts']['active'], 1)
+        self.assertEqual(response.context['counts']['active'], 0)
 
     def test_detail_shows_signee_states(self):
         document = self.make_document(signed_positions=[1])
@@ -134,3 +134,29 @@ class DocumentViewsTests(TestCase):
         self.assertFalse(signature.is_overdue)
         signature.last_invite_sent_at = timezone.now() - timedelta(days=10)
         self.assertTrue(signature.is_overdue)
+
+    def test_search_updates_tab_counts(self):
+        self.make_document(name='Alpha')
+        archived = self.make_document(name='Alpha old')
+        archived.status = 'archived'
+        archived.save()
+        self.make_document(name='Beta')
+        # 'alice' matches every document through the signee join: counts must not be duplicated.
+        response = self.client.get(reverse('document_list'), {'q': 'alice'})
+        self.assertEqual(response.context['counts'], {'active': 2, 'pending': 2, 'signed': 0, 'archived': 1})
+        response = self.client.get(reverse('document_list'), {'q': 'alpha'})
+        self.assertEqual(response.context['counts'], {'active': 1, 'pending': 1, 'signed': 0, 'archived': 1})
+        self.assertEqual(len(response.context['documents']), 1)
+
+    def test_latest_file_ignores_signee_marked_as_already_signed(self):
+        document = self.make_document(signed_positions=[1])
+        Signature.objects.filter(document=document, position=2).update(signed=True)  # 'already signed'
+        response = self.client.get(reverse('download_document', args=[document.pk]))
+        self.assertEqual(b''.join(response.streaming_content), b'signed by 1')
+
+    def test_download_with_missing_file_redirects_with_error(self):
+        import os
+        document = self.make_document()
+        os.remove(document.filename.path)
+        response = self.client.get(reverse('download_document', args=[document.pk]))
+        self.assertRedirects(response, reverse('document_detail', args=[document.pk]))

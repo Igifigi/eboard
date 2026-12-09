@@ -27,17 +27,22 @@ def document_list(request):
         status = 'active'
     query = request.GET.get('q', '').strip()
 
-    documents = Document.objects.filter(STATUS_FILTERS[status])
+    matching = Document.objects.all()
     if query:
-        documents = documents.filter(
+        # Filter by a subquery of ids: joining signees directly would duplicate rows and inflate the counts.
+        matching = Document.objects.filter(pk__in=Document.objects.filter(
             Q(name__icontains=query)
             | Q(comment__icontains=query)
             | Q(signatures__signee__name__icontains=query)
             | Q(signatures__signee__email__icontains=query)
-        ).distinct()
-    documents = documents.select_related('uploaded_by').prefetch_related('signatures__signee').order_by('-uploaded_at')
+        ).values('pk'))
+    # Tab counts follow the search, so they match what the tabs show.
+    counts = matching.aggregate(**{key: Count('pk', filter=condition) for key, condition in STATUS_FILTERS.items()})
 
-    counts = Document.objects.aggregate(**{key: Count('pk', filter=condition) for key, condition in STATUS_FILTERS.items()})
+    documents = (matching.filter(STATUS_FILTERS[status])
+                 .select_related('uploaded_by')
+                 .prefetch_related('signatures__signee')
+                 .order_by('-uploaded_at'))
 
     return render(request, 'document_list.html', {
         'documents': documents,
@@ -177,7 +182,7 @@ def download_document(request, pk):
         filename = slugify_filename(file.name, document.name, signed=True)
     else:
         filename = slugify_filename(file.name, document.name, suffix=f'{document.signed_count}-of-{document.signee_count}')
-    return FileResponse(file.open('rb'), as_attachment=True, filename=filename)
+    return file_response(request, file, filename, document.pk)
 
 
 @login_required
@@ -187,4 +192,13 @@ def download_signature(request, pk, signature_pk):
     if not signature.signed or not signature.signed_file:
         raise Http404
     filename = slugify_filename(signature.signed_file.name, signature.document.name, suffix=f'{signature.position}-{signature.signee.name}')
-    return FileResponse(signature.signed_file.open('rb'), as_attachment=True, filename=filename)
+    return file_response(request, signature.signed_file, filename, pk)
+
+
+def file_response(request, file, filename, document_pk):
+    try:
+        handle = file.open('rb')
+    except FileNotFoundError:
+        messages.error(request, _('The file is missing on the server. Contact the administrator.'))
+        return redirect('document_detail', pk=document_pk)
+    return FileResponse(handle, as_attachment=True, filename=filename)
